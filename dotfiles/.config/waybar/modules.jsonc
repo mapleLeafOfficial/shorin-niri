@@ -66,10 +66,14 @@
   },
   "niri/window": {
     "format": "{}",
+    "max-length": 26,
     "rewrite": {
+      "(.*) - Google Chrome": " $1",
+      "(.*) - Visual Studio Code": "󰨞 $1",
       "(.*) - Mozilla Firefox": "🌎 $1",
       "(.*) - zsh": "> [$1]",
-    },
+      "(.*) - fish": "> [$1]"
+    }
   },
   //网络和蓝牙
   "group/network-bluetooth": {
