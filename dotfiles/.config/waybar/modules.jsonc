@@ -449,4 +449,15 @@
    "on-click":"~/.config/waybar/scripts/command-center.sh"
  }
 
+,
+ // 动态系统代理开关
+ "custom/proxy": {
+   "format": "{}",
+   "return-type": "json",
+   "exec": "~/.local/bin/proxy-ctl waybar",
+   "interval": 10,
+   "signal": 8,
+   "on-click": "~/.local/bin/proxy-ctl toggle",
+   "on-click-right": "xdg-open http://127.0.0.1:8089"
+ }
 }

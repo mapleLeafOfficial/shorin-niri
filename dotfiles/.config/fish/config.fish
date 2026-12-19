@@ -51,3 +51,27 @@ end
 # Added by LM Studio CLI (lms)
 set -gx PATH $PATH /home/shorin/.lmstudio/bin
 # End of LM Studio CLI section
+
+# Dynamic proxy helpers
+fish_add_path "$HOME/.local/bin"
+
+function proxy_on --description "Enable shell proxy"
+    ~/.local/bin/proxy-ctl on
+    set -gx http_proxy http://127.0.0.1:7890
+    set -gx https_proxy http://127.0.0.1:7890
+    set -gx all_proxy socks5://127.0.0.1:7891
+    set -gx no_proxy "localhost,127.0.0.1,10.0.0.0/8,172.16.0.0/12,192.168.0.0/16,100.64.0.0/10,*.bksuns.cc,*.lan,*.local"
+    set -gx HTTP_PROXY $http_proxy
+    set -gx HTTPS_PROXY $https_proxy
+    set -gx ALL_PROXY $all_proxy
+    set -gx NO_PROXY $no_proxy
+end
+
+function proxy_off --description "Disable shell proxy"
+    ~/.local/bin/proxy-ctl off
+    set -e http_proxy https_proxy all_proxy no_proxy HTTP_PROXY HTTPS_PROXY ALL_PROXY NO_PROXY
+end
+
+function proxy_status --description "Show proxy status"
+    ~/.local/bin/proxy-ctl status
+end

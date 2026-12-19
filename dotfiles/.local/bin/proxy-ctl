@@ -1,0 +1,94 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+STATE_FILE="$HOME/.config/proxy.state"
+ENV_FILE="$HOME/.config/proxy.env"
+HTTP_PROXY_URL="${PROXY_HTTP_URL:-http://127.0.0.1:7890}"
+SOCKS_PROXY_URL="${PROXY_SOCKS_URL:-socks5://127.0.0.1:7891}"
+NO_PROXY_VAL="localhost,127.0.0.1,10.0.0.0/8,172.16.0.0/12,192.168.0.0/16,100.64.0.0/10,*.bksuns.cc,*.lan,*.local"
+
+get_state() {
+  if [[ -f "$STATE_FILE" ]] && grep -qx "on" "$STATE_FILE"; then
+    echo "on"
+  else
+    echo "off"
+  fi
+}
+
+apply_on() {
+  echo "on" > "$STATE_FILE"
+  cat > "$ENV_FILE" <<ENVEOF
+export http_proxy="$HTTP_PROXY_URL"
+export https_proxy="$HTTP_PROXY_URL"
+export all_proxy="$SOCKS_PROXY_URL"
+export no_proxy="$NO_PROXY_VAL"
+export HTTP_PROXY="$HTTP_PROXY_URL"
+export HTTPS_PROXY="$HTTP_PROXY_URL"
+export ALL_PROXY="$SOCKS_PROXY_URL"
+export NO_PROXY="$NO_PROXY_VAL"
+ENVEOF
+  if command -v fish >/dev/null 2>&1; then
+    fish -c "
+      set -Ux http_proxy '$HTTP_PROXY_URL'
+      set -Ux https_proxy '$HTTP_PROXY_URL'
+      set -Ux all_proxy '$SOCKS_PROXY_URL'
+      set -Ux no_proxy '$NO_PROXY_VAL'
+      set -Ux HTTP_PROXY '$HTTP_PROXY_URL'
+      set -Ux HTTPS_PROXY '$HTTP_PROXY_URL'
+      set -Ux ALL_PROXY '$SOCKS_PROXY_URL'
+      set -Ux NO_PROXY '$NO_PROXY_VAL'
+    " >/dev/null 2>&1 || true
+  fi
+  pkill -SIGRTMIN+8 waybar 2>/dev/null || true
+}
+
+apply_off() {
+  echo "off" > "$STATE_FILE"
+  cat > "$ENV_FILE" <<ENVEOF
+unset http_proxy https_proxy all_proxy no_proxy HTTP_PROXY HTTPS_PROXY ALL_PROXY NO_PROXY
+ENVEOF
+  if command -v fish >/dev/null 2>&1; then
+    fish -c "
+      set -eU http_proxy https_proxy all_proxy no_proxy HTTP_PROXY HTTPS_PROXY ALL_PROXY NO_PROXY
+    " >/dev/null 2>&1 || true
+  fi
+  pkill -SIGRTMIN+8 waybar 2>/dev/null || true
+}
+
+case "${1:-status}" in
+  on)
+    apply_on
+    echo "Proxy ON ($HTTP_PROXY_URL)"
+    ;;
+  off)
+    apply_off
+    echo "Proxy OFF (direct)"
+    ;;
+  toggle)
+    if [[ "$(get_state)" == "on" ]]; then
+      apply_off
+    else
+      apply_on
+    fi
+    ;;
+  status)
+    st="$(get_state)"
+    if [[ "$st" == "on" ]]; then
+      echo "Proxy: ON ($HTTP_PROXY_URL)"
+    else
+      echo "Proxy: OFF (direct)"
+    fi
+    ;;
+  waybar)
+    st="$(get_state)"
+    if [[ "$st" == "on" ]]; then
+      printf "{\"text\":\"󰖂\",\"alt\":\"on\",\"class\":\"on\",\"tooltip\":\"系统代理: 已开启 (%s)\\\\n左键: 关闭代理\\\\n右键: 打开 Mihomo 面板\"}\n" "$HTTP_PROXY_URL"
+    else
+      printf "{\"text\":\"󰖂\",\"alt\":\"off\",\"class\":\"off\",\"tooltip\":\"系统代理: 已关闭 (直连)\\\\n左键: 开启代理\\\\n右键: 打开 Mihomo 面板\"}\n"
+    fi
+    ;;
+  *)
+    echo "Usage: $0 {on|off|toggle|status|waybar}" >&2
+    exit 1
+    ;;
+esac
